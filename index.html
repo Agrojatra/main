@@ -4084,15 +4084,22 @@ hsSync();
 /* ============================================================
    ANNOUNCEMENT / UPDATE MODAL  — edit only this CONFIG block
    ============================================================ */
-const ANNOUNCEMENT = { enabled: true, // false = modal fully off 
-                       id: 'new year', // change this id for a NEW announcement (resets everyone's counter) 
-                       showTimes: Infinity, // how many times each user sees it. Infinity = every time the site opens, 0 = never 
-                       delayMs: 700, // wait after the site loads before opening 
-                       image: 'https://i.pinimg.com/1200x/17/ac/01/17ac01f5463c6a76d6dfb02f72b0c8a9.jpg', // image URL / path (e.g. 'img/update.jpg'). Empty '' = modal without image 
-                       title: 'Happy new Year 2027', // title text 
-                       message: '', buttonText: '', // empty '' = no button buttonLink: '', // URL to open on click. Empty '' = the button just closes the modal 
-                       newTab: true, // open buttonLink in a new tab 
-                       backdropClose: true // clicking outside closes the modal};
+const ANNOUNCEMENT = {
+  enabled:    true,        // false = modal fully off
+  id:         'new year',  // change this id for a NEW announcement (resets everyone's counter)
+  showTimes:  Infinity,           // how many times each user sees it. Infinity = every time the site opens, 0 = never
+  delayMs:    700,         // wait after the site loads before opening
+
+  image:      'https://i.pinimg.com/1200x/17/ac/01/17ac01f5463c6a76d6dfb02f72b0c8a9.jpg',          // image URL / path (e.g. 'img/update.jpg'). Empty '' = modal without image
+  title:      'Happy new Year 2027',          // title text
+  message:    '',
+
+  buttonText: '', // empty '' = no button
+  buttonLink: '',           // URL to open on click. Empty '' = the button just closes the modal
+  newTab:     true,         // open buttonLink in a new tab
+  backdropClose: true       // clicking outside closes the modal
+};
+
 (function(){
   const A = ANNOUNCEMENT;
   if(!A || !A.enabled) return;
