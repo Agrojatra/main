@@ -4473,5 +4473,21 @@ dialog#recap:not(#auth),dialog#ann:not(#auth){box-shadow:0 24px 60px rgba(0,0,0,
 #ann .ann-x{width:34px;height:34px;background:rgba(0,0,0,.28);backdrop-filter:none}
 @media(prefers-reduced-motion:reduce){.rcx-stack img{transition:none}}
 </style>
+<style>
+/* modals: border only, no halo or shadow */
+dialog:not(#auth),dialog#recap:not(#auth),dialog#ann:not(#auth){border:1px solid var(--line2);box-shadow:none!important}
+/* gradient header for modals without a picture */
+:is(#dlg form>h2:first-child,#ann.noimg h2,dialog:not(#auth,#dlg,#ann,#recap,#cmdk) form>h2:first-child){color:#fff!important;text-shadow:0 1px 10px rgba(0,0,0,.45);text-align:center;border-radius:24px;
+background:var(--grain),
+radial-gradient(48% 135% at 100% 62%,#ffe2a6 0,#ff8a2a 30%,#d4261c 58%,transparent 100%),
+radial-gradient(55% 120% at 92% 0,#a3141c,transparent 100%),
+radial-gradient(48% 130% at 0 100%,#e3cdb8 0,#4fb0d0 30%,#0f5fa6 62%,transparent 100%),
+linear-gradient(135deg,#0a2a63,#050a1f 48%,#0a1236);
+background-blend-mode:soft-light,normal,normal,normal,normal}
+#ann.noimg h2{margin:0 -12px 14px;padding:36px 48px!important}
+#namedlg h2{padding:34px 20px}
+#ann.noimg .ann-body{padding-top:12px}
+#ann.noimg .ann-x{top:22px;right:22px;background:rgba(0,0,0,.4);color:#fff}
+</style>
 </body>
 </html>
