@@ -1074,6 +1074,7 @@ const IMG=["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGB
 /* স্লাইড ১–১০ এর জন্য নিজের Pinterest ছবির লিংক (https://i.pinimg.com/...) বসান। ফাঁকা বা লিংক নষ্ট হলে উপরের ছবি দেখাবে। */
 const PIN=['','','','','','','','','',''];
 const S=[[0, "68% 50%", 0, "2026 is almost a memory", "Some of us won, some of us only survived. Both count. Before the year closes, take a quiet look back.", "Start the year knowing what matters to me."], [1, "50% 35%", 0, "The wins were real", "A result you earned, a skill you picked up, a fear you faced. If 2026 was your year, be proud of it.", "Build on one win instead of starting from zero."], [2, "50% 55%", 0, "You kept showing up", "Not every day was productive. You still came back, and that is a success nobody puts on a certificate.", "Show up on ordinary days too."], [3, "50% 50%", 0, "The dream you postponed", "“Someday” quietly became “next year”. The idea is still waiting for you.", "Take the first small step before January ends."], [4, "50% 45%", 0, "The things you never started", "The course, the book, the language, the project. You did not fail at them. You have not begun yet.", "Begin one, and give it 20 minutes a day."], [5, "50% 50%", 0, "Calls you did not make", "Busy weeks turned into silent months with people who matter.", "Call one person I miss, every week."], [6, "50% 50%", 0, "Rest you did not allow yourself", "You pushed through tired days and called it discipline. Rest is part of the work.", "Sleep properly and take one real day off."], [7, "50% 40%", 0, "Comparing instead of creating", "Other people’s highlights took hours that could have built something of yours.", "Make something before I scroll."], [8, "50% 45%", 0, "What did not work out", "The mark you missed or the door that stayed closed is a lesson, not a verdict.", "Try again, with a better plan."], [9, "50% 25%", 0, "Hello, 2027", "Keep what made you proud. Return to what you left unfinished. One honest day at a time.", "Become someone I will thank next December."]]; // [image, position, hue, title, text, 2027 goal]
+window.RECAP_IMG=IMG;
 window.recapSection=()=>`<section class="rcx" aria-label="Recap 2026"><button type="button" class="rcx-stack" data-recap aria-label="Open Recap 2026">${[2,1,0].map(i=>`<img src="${IMG[i]}" alt="">`).join('')}</button><h2>Recap 2026</h2><p>What you did, what you missed, and what 2027 can still hold.</p><button type="button" class="rcx-btn" data-recap>View recap</button></section>`;
 let d,i=0;
 function paint(){
@@ -4312,16 +4313,16 @@ hsSync();
    ANNOUNCEMENT / UPDATE MODAL  — edit only this CONFIG block
    ============================================================ */
 const ANNOUNCEMENT = {
-  enabled:    true,        // false = modal fully off
-  id:         'new year',  // change this id for a NEW announcement (resets everyone's counter)
+  enabled:    true,         // false = modal fully off
+  id:         'update-1',  // change this id for a NEW announcement (resets everyone's counter)
   showTimes:  Infinity,           // how many times each user sees it. Infinity = every time the site opens, 0 = never
   delayMs:    700,         // wait after the site loads before opening
 
   image:      'https://i.pinimg.com/1200x/17/ac/01/17ac01f5463c6a76d6dfb02f72b0c8a9.jpg',          // image URL / path (e.g. 'img/update.jpg'). Empty '' = modal without image
-  title:      'Happy new Year 2027',          // title text
-  message:    '',
+  title:      'Happy new year 2027',          // title text
+  message:    'Recap 2026.What you did, what you missed, and what 2027 can still hold.',
 
-  buttonText: '', // empty '' = no button
+  buttonText: 'View recap', // empty '' = no button
   buttonLink: '',           // URL to open on click. Empty '' = the button just closes the modal
   newTab:     true,         // open buttonLink in a new tab
   backdropClose: true       // clicking outside closes the modal
@@ -4340,7 +4341,7 @@ const ANNOUNCEMENT = {
     const d = document.createElement('dialog');
     d.id = 'ann'; d.className = A.image ? 'hasimg' : 'noimg'; if(A.title) d.setAttribute('aria-labelledby', 'ann-t');
     const sc = document.createElement('div'); sc.className = 'ann-scroll';
-    if(A.image){ const im = document.createElement('img'); im.className = 'ann-img'; im.alt = ''; im.src = A.image; im.onerror = () => { im.remove(); d.className = 'noimg'; if(!hasText) d.close() }; sc.append(im) }
+    if(A.image){ const im = document.createElement('img'); im.className = 'ann-img'; im.alt = ''; im.src = A.image; im.referrerPolicy = 'no-referrer'; im.onerror = () => { const f = window.RECAP_IMG?.[3]; if(f && im.src !== f){ im.src = f; return } im.remove(); d.className = 'noimg'; if(!hasText) d.close() }; sc.append(im) }
     const x = document.createElement('button'); x.type = 'button'; x.className = 'ann-x'; x.setAttribute('aria-label', 'Close'); x.innerHTML = X; x.onclick = () => d.close(); d.append(x);
     const hasText = !!(A.title || A.message || A.buttonText);
     if(A.image && !hasText) d.classList.add('imgonly');
@@ -4350,9 +4351,9 @@ const ANNOUNCEMENT = {
     if(A.message){ const p = document.createElement('p'); p.textContent = A.message; b.append(p) }
     if(A.buttonText){
       const g = document.createElement(A.buttonLink ? 'a' : 'button');
-      g.className = 'ann-go'; g.textContent = A.buttonText;
+      g.className = 'ann-go'; g.textContent = A.buttonText; g.autofocus = true;
       if(A.buttonLink){ g.href = A.buttonLink; if(A.newTab !== false){ g.target = '_blank'; g.rel = 'noopener' } g.addEventListener('click', () => d.close()) }
-      else { g.type = 'button'; g.onclick = () => d.close() }
+      else { g.type = 'button'; g.dataset.recap = ''; g.onclick = () => d.close() }
       b.append(g);
     }
     if(hasText) sc.append(b);
@@ -4454,7 +4455,7 @@ dialog:not(#auth) .f{border-radius:16px}
 #ann:not(.imgonly) h2{padding:0}#ann .ann-x{top:22px;right:22px}#ann .ann-go{width:100%;padding:11px}
 #recap{width:min(420px,calc(100vw - 40px));max-height:calc(100dvh - 40px);text-align:center;scrollbar-width:none}
 #recap::-webkit-scrollbar{display:none}
-dialog#recap:not(#auth){box-shadow:0 24px 60px rgba(0,0,0,.3)}
+dialog#recap:not(#auth),dialog#ann:not(#auth){box-shadow:0 24px 60px rgba(0,0,0,.3)}
 #recap .art{margin:12px 12px 0;height:min(300px,40dvh);border-radius:24px;overflow:hidden}
 #recap .art img{width:100%;height:100%;object-fit:cover;display:block}
 #recap .bd{padding:16px 24px 22px}#recap small{color:var(--mut)}
@@ -4462,6 +4463,14 @@ dialog#recap:not(#auth){box-shadow:0 24px 60px rgba(0,0,0,.3)}
 #recap .goal{margin:16px 0;display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;border:1px solid var(--line2);border-radius:16px;font-size:12px}
 #recap .goal span{flex:1}
 #recap .nav{display:flex;gap:8px}#recap .go{flex:1}#recap .bk{border:1px solid var(--line2);border-radius:999px;padding:0 22px;background:none}#recap .bk:disabled{opacity:.35;cursor:default}
+/* entry modal: same look as the recap modal */
+#ann{width:min(420px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:calc(100dvh - 40px);border-radius:32px}
+#ann:not(.imgonly) .ann-img{height:min(300px,40dvh);object-fit:cover}
+#ann .ann-body{padding:16px 24px 22px}
+#ann h2{margin:4px 0 6px;font-size:20px;line-height:1.3}
+#ann p{margin:0 0 16px;font-size:inherit;line-height:inherit}
+#ann .ann-go{width:100%;border:0;border-radius:999px;padding:12px 34px;background:var(--tx);color:var(--card);font-weight:600;font-size:13px}
+#ann .ann-x{width:34px;height:34px;background:rgba(0,0,0,.28);backdrop-filter:none}
 @media(prefers-reduced-motion:reduce){.rcx-stack img{transition:none}}
 </style>
 </body>
