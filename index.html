@@ -1025,6 +1025,10 @@ body.pf-on #pcard{outline:2px solid var(--acc);outline-offset:1px}
 :root[data-theme=dark] #view>.hz{background:linear-gradient(#000 55%,var(--bg));box-shadow:none;border:0}
 :root[data-theme=dark] #view>.hz::before{-webkit-mask-image:linear-gradient(#000 50%,transparent 98%);mask-image:linear-gradient(#000 50%,transparent 98%)}
 :root[data-theme=dark] #view>.hz::after{-webkit-mask-image:linear-gradient(#000 50%,transparent 95%);mask-image:linear-gradient(#000 50%,transparent 95%)}
+@media (max-width:640px){
+:root[data-theme] #view>.hz{justify-content:flex-end}
+:root[data-theme=light] #view>.hz::before{background:linear-gradient(transparent 84%,#f7f8fa),var(--gl) top center/100% 135% no-repeat}
+}
 .hz .hz-in{padding:64px 16px 40px}
 .hz .hz-badge{background:rgba(0,0,0,.42);border-color:rgba(255,255,255,.16)}
 .hz .hz-brand{margin-bottom:14px;font-family:"Unbounded",sans-serif;font-size:clamp(30px,4vw,46px);font-weight:600;letter-spacing:-.03em;color:#fff;text-shadow:var(--dk-offt,0 2px 18px rgba(0,0,0,.45))}
