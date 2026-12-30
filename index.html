@@ -1092,7 +1092,7 @@ function build(){
   d.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ e.preventDefault(); e.stopPropagation(); if(e.key==='ArrowLeft') step(-1); else if(i<S.length-1) step(1) } });
   document.body.append(d);
 }
-document.addEventListener('click',e=>{ if(!e.target.closest('[data-recap]')) return; if(!d) build(); i=0; paint(); d.showModal() });
+document.addEventListener('click',e=>{ if(!e.target.closest('[data-recap]')) return; if(!d) build(); i=0; paint(); d.showModal(); d.scrollTop=0 });
 addEventListener('DOMContentLoaded',()=>{ const g=document.getElementById('dlg'); if(!g) return; const x=document.createElement('button'); x.type='button'; x.className='mx'; x.setAttribute('aria-label','Close'); x.textContent='×'; x.onclick=()=>g.close(); g.append(x) });
 })();
 </script>
@@ -4363,13 +4363,13 @@ const ANNOUNCEMENT = {
     document.body.append(d);
     return d;
   }
-  if(A.image || A.title || A.message) window.openAnnouncement = () => { if(!document.getElementById('ann')) build().showModal() };
+  if(A.image || A.title || A.message) window.openAnnouncement = () => { if(!document.getElementById('ann')){ const m = build(); m.showModal(); m.querySelector('.ann-scroll').scrollTop = 0 } };
   if(get() >= limit) return;
   let tries = 0;
   function tryOpen(){
     if(document.getElementById('ann')) return;
     if(document.querySelector('dialog[open]')){ if(++tries < 120) return setTimeout(tryOpen, 1000); return }   // wait while the sign-in / other dialogs are open
-    set(get() + 1); build().showModal();
+    set(get() + 1); const m = build(); m.showModal(); m.querySelector('.ann-scroll').scrollTop = 0;
   }
   const start = () => setTimeout(tryOpen, Math.max(0, +A.delayMs || 0));
   document.readyState === 'complete' ? start() : addEventListener('load', start);
@@ -4476,18 +4476,75 @@ dialog#recap:not(#auth),dialog#ann:not(#auth){box-shadow:0 24px 60px rgba(0,0,0,
 <style>
 /* modals: border only, no halo or shadow */
 dialog:not(#auth),dialog#recap:not(#auth),dialog#ann:not(#auth){border:1px solid var(--line2);box-shadow:none!important}
-/* gradient header for modals without a picture */
-:is(#dlg form>h2:first-child,#ann.noimg h2,dialog:not(#auth,#dlg,#ann,#recap,#cmdk) form>h2:first-child){color:#fff!important;text-shadow:0 1px 10px rgba(0,0,0,.45);text-align:center;border-radius:24px;
-background:var(--grain),
-radial-gradient(48% 135% at 100% 62%,#ffe2a6 0,#ff8a2a 30%,#d4261c 58%,transparent 100%),
-radial-gradient(55% 120% at 92% 0,#a3141c,transparent 100%),
-radial-gradient(48% 130% at 0 100%,#e3cdb8 0,#4fb0d0 30%,#0f5fa6 62%,transparent 100%),
-linear-gradient(135deg,#0a2a63,#050a1f 48%,#0a1236);
-background-blend-mode:soft-light,normal,normal,normal,normal}
-#ann.noimg h2{margin:0 -12px 14px;padding:36px 48px!important}
-#namedlg h2{padding:34px 20px}
-#ann.noimg .ann-body{padding-top:12px}
-#ann.noimg .ann-x{top:22px;right:22px;background:rgba(0,0,0,.4);color:#fff}
+/* modals without a picture: same background as the profile page */
+dialog:is(#namedlg,#ann.noimg){--tx:#fff;--mut:rgba(255,255,255,.84);--dim:rgba(255,255,255,.72);--line:rgba(255,255,255,.2);--line2:rgba(255,255,255,.38);--card:rgba(255,255,255,.1);--card2:rgba(255,255,255,.2);--side2:rgba(10,12,30,.35);--acc:#fff;--bg:rgba(10,12,28,.45);color:#fff;color-scheme:dark;background:linear-gradient(rgba(17,19,25,.3),rgba(17,19,25,.3)),var(--pfg),#111319}
+:is(#namedlg,#ann.noimg) h2{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+#dlg form>h2:first-child{padding:26px 40px 10px}
+#ann.noimg h2{padding:0 30px!important}
+#ann.noimg .ann-x{background:rgba(0,0,0,.4);color:#fff}
+:root[data-theme] :is(#namedlg,#ann.noimg) :is(input,textarea,select){background-color:rgba(10,12,28,.5);color:#fff;border-color:rgba(255,255,255,.38)}
+:root[data-theme] :is(#namedlg,#ann.noimg) :is(option,optgroup){background:#fff;color:#111}
+:root[data-theme] :is(#namedlg,#ann.noimg) ::placeholder{color:rgba(255,255,255,.7)}
+:root[data-theme] :is(#namedlg,#ann.noimg) :is(.pill.solid,.ann-go){background:#fff;border-color:#fff;color:#111}
+</style>
+<style>
+/* ===== compact modals + recap showcase ===== */
+dialog#dlg:not(#auth){width:min(400px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);border-radius:26px;scrollbar-width:none}
+#dlg::-webkit-scrollbar{display:none}
+/* option / form modals: full-width gradient header, plain body */
+#dlg form{padding:0 16px 16px}
+#dlg form>h2:first-child{margin:0 0 4px;padding:0 8px;border-radius:0;background:none;color:var(--tx);text-shadow:none;font-size:18px;line-height:1.35}
+#dlg .mx,#recap .mx,#ann .ann-x{top:14px;right:14px;width:30px;height:30px;font-size:18px}
+#dlg .opt{background:transparent;padding:11px 12px;gap:11px;border-radius:14px;margin-top:8px}
+#dlg .opt:hover{background:var(--card2)}
+#dlg .row{margin-top:12px}
+#dlg .row .pill{padding:10px 14px}
+/* picture modals: smaller, tighter padding */
+#recap,#ann{width:min(360px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);border-radius:26px}
+#recap .art{margin:7px 7px 0;height:min(210px,30dvh);border-radius:20px}
+#ann:not(.imgonly) .ann-img{width:calc(100% - 14px);margin:7px 7px 0;height:min(210px,30dvh);border-radius:20px}
+#recap .bd,#ann .ann-body{padding:10px 16px 16px}
+#recap h2,#ann h2{margin:2px 0 4px;font-size:18px}
+#recap p,#ann p{font-size:13px;line-height:1.55}
+#ann p{margin-bottom:12px}
+#recap .goal{margin:12px 0;padding:9px 12px;border-radius:13px}
+#recap .go,#ann .ann-go{padding:10px 20px}
+#recap .bk{padding:0 18px}
+/* recap showcase */
+.rcx{margin:24px auto 4px}
+.rcx-stack{width:min(270px,100%);height:142px}
+.rcx-stack img{top:12px;border-width:5px;border-radius:18px;box-shadow:0 10px 22px rgba(0,0,0,.18)}
+.rcx h2{margin:8px 0 4px;font-size:18px}
+.rcx p{margin:0 0 12px;font-size:13px}
+.rcx .rcx-btn{padding:10px 24px}
+@media(max-width:780px){
+ .rcx{margin-top:16px}
+ .rcx-stack{width:210px;height:112px}
+ .rcx-stack img{top:10px;border-width:4px;border-radius:14px}
+ .rcx h2{font-size:16.5px}
+ .rcx p{font-size:12px;max-width:34ch}
+ .rcx .rcx-btn{padding:9px 20px;font-size:12.5px}
+}
+</style>
+<style>
+/* ===== premium grain texture ===== */
+:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.5' intercept='-.25'/%3E%3CfeFuncG type='linear' slope='1.5' intercept='-.25'/%3E%3CfeFuncB type='linear' slope='1.5' intercept='-.25'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.hz::after{background-image:var(--grain);opacity:.28}
+.hz-flow,.rc-hero,.pmain{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 70px rgba(8,6,28,.28)}
+.pf-cover{background:var(--grain),var(--pfg),#111319;background-blend-mode:overlay,normal,normal}
+dialog:is(#namedlg,#ann.noimg){background:var(--grain),linear-gradient(rgba(17,19,25,.3),rgba(17,19,25,.3)),var(--pfg),#111319;background-blend-mode:overlay,normal,normal,normal}
+/* modal header: grain gradient + Agrojatra wordmark */
+#dlg .mh{display:flex;align-items:center;justify-content:center;height:92px;margin-bottom:14px;color:#fff;font:600 22px/1 "Unbounded","Inter",sans-serif;letter-spacing:-.04em;background:var(--grain),radial-gradient(60% 120% at 0 0,#79a9b8,transparent 70%),radial-gradient(55% 110% at 100% 10%,#4f8ca3,transparent 70%),radial-gradient(60% 130% at 90% 110%,#6e1f30,transparent 70%),linear-gradient(135deg,#4d6d8c,#33306a 55%,#3d1f3d);background-blend-mode:overlay,normal,normal,normal,normal;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.12)}
+#dlg .mh .wm{filter:drop-shadow(0 2px 10px rgba(8,6,28,.45))}
+</style>
+<script>
+addEventListener('DOMContentLoaded',()=>{ const g=document.getElementById('dlg'), w=document.querySelector('.brand .wm'); if(!g||!w) return; const h=document.createElement('div'); h.className='mh'; h.append(w.cloneNode(true)); g.prepend(h) });
+</script>
+<style>
+/* modal pictures: always the whole image, the modal scrolls if needed */
+#recap .art{height:auto;flex:none;overflow:hidden}
+#recap .art img{width:100%;height:auto;object-fit:contain}
+#ann .ann-img,#ann:not(.imgonly) .ann-img{height:auto;max-height:none;object-fit:contain}
 </style>
 </body>
 </html>
