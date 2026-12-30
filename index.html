@@ -3374,16 +3374,33 @@ document.addEventListener('keydown', e => {
 (() => {
   const R = document.documentElement, ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v) } catch(e){ return null } };
   /* theme + font size */
-  const setTheme = t => { R.dataset.theme = t; ls('agrojatra.theme', t); const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = t === 'light' ? '#f7f8fa' : '#252421'; const b = $('#thm'); if(b) b.lastChild.textContent = t === 'light' ? 'Dark theme' : 'Light theme' };
-  setTheme(ls('agrojatra.theme') || 'dark');
+  const sysMq = matchMedia('(prefers-color-scheme: light)');
+  const themePref = () => ['dark','light','system'].includes(ls('agrojatra.theme')) ? ls('agrojatra.theme') : 'dark';
+  const applyTheme = p => { const t = p === 'system' ? (sysMq.matches ? 'light' : 'dark') : p; R.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = t === 'light' ? '#f7f8fa' : '#252421' };
+  const themeBtns = () => ['dark','light','system'].map(v => `<button type="button" data-thset="${v}" aria-pressed="${themePref() === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('');
+  const setTheme = p => { ls('agrojatra.theme', p); applyTheme(p); document.querySelectorAll('[data-thset]').forEach(b => b.setAttribute('aria-pressed', b.dataset.thset === p)) };
+  applyTheme(themePref());
+  sysMq.addEventListener('change', () => { if(themePref() === 'system') applyTheme('system') });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-thset]'); if(b) setTheme(b.dataset.thset) });
 
   /* profile menu: theme, backup, sign out (with confirmation) */
   const prof = $('#prof'), mIcon = d => `<svg class="ic" width="14.4" height="14.4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const MOON = '<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008" />', OUT = '<path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /> <path d="M9 12h12l-3 -3" /> <path d="M18 15l3 -3" />';
   const card = $('#pcard');
   const closeProf = () => {
+    $('#thfly')?.remove();
     const m = $('#pfmenu'); prof.setAttribute('aria-expanded', 'false'); card.classList.remove('open');
     if(m){ m.id = 'pfmenu-x'; setTimeout(() => m.remove(), 450) }
+  };
+  const toggleFly = row => {
+    const old = $('#thfly'); row.setAttribute('aria-expanded', !old); if(old) return old.remove();
+    const f = document.createElement('div'); f.id = 'thfly'; f.className = 'pmenu'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', 'Theme');
+    f.innerHTML = ['system','light','dark'].map(v => `<button type="button" data-thset="${v}" aria-pressed="${themePref() === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('');
+    document.body.append(f);
+    const r = row.getBoundingClientRect(), c = card.getBoundingClientRect(), w = f.offsetWidth, h = f.offsetHeight;
+    const side = c.right + 8 + w <= innerWidth - 8;   /* no room beside the sidebar (small phones): open above the row */
+    f.style.left = (side ? c.right + 8 : Math.max(8, Math.min(r.right - w, innerWidth - w - 8))) + 'px';
+    f.style.top = Math.max(8, side ? Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 8) : r.top - h - 6) + 'px';
   };
   const signOutConfirm = () => {
     const f = $('#frm');
@@ -3403,7 +3420,7 @@ document.addEventListener('keydown', e => {
     closePf(); if($('#side').classList.contains('show')) $('#scrim').click();
     const key = 'agj_profile_' + (CO.user?.uid || 'local'); let d = {}; try { d = JSON.parse(ls(key)) || {} } catch(e){}
     const name = userName(CO.user) || $('#who').textContent;
-    const tasks = X('task'), light = R.dataset.theme === 'light';
+    const tasks = X('task');
     const A = typeof ANNOUNCEMENT !== 'undefined' && ANNOUNCEMENT.enabled ? ANNOUNCEMENT : null, p = document.createElement('div'); p.id = 'pfp';
     const row = (go, t, sub, c = '') => `<button type="button" class="pf-act ${c}" data-go="${go}"><span><b>${t}</b><small>${sub}</small></span><i>›</i></button>`;
     p.innerHTML = `<div class="pf-w">${MENU}
@@ -3412,7 +3429,7 @@ document.addEventListener('keydown', e => {
       <div class="pf-chips">${[d.role || 'Student', d.place, ...(d.skills || '').split(',')].filter(x => x && x.trim()).map(x => `<span>${esc(x.trim())}</span>`).join('')}</div>
       <form id="pf-edit" class="pf-form" hidden>${[['name','Name',name],['role','Current role',d.role],['place','Location',d.place],['skills','Skills (comma separated)',d.skills]].map(([k,l,v]) => `<label>${l}<input class="f" name="${k}" value="${esc(v)}"${k === 'name' ? ' required maxlength="60"' : ''}></label>`).join('')}<button class="pill solid">Save profile</button></form></section>
     <div class="pf-stats">${[['Subjects', nodes.filter(n => !n.parentId).length], ['Open tasks', tasks.filter(t => !t.done).length], ['Completed', tasks.filter(t => t.done).length]].map(([l,v]) => `<div class="pf-box"><b>${v}</b><small>${l}</small></div>`).join('')}</div>
-    <section class="pf-box pf-pad"><h2>Settings</h2>${row('theme', 'Theme', light ? 'Switch to dark mode' : 'Switch to light mode')}${row('backup', 'Backup &amp; restore', 'Download or restore your data')}${row('help', 'Review &amp; help', 'Send us your feedback')}</section>
+    <section class="pf-box pf-pad"><h2>Settings</h2><div class="pf-theme"><b>Theme</b><div class="thm-seg" role="group" aria-label="Theme">${themeBtns()}</div></div>${row('backup', 'Backup &amp; restore', 'Download or restore your data')}${row('help', 'Review &amp; help', 'Send us your feedback')}</section>
     <section class="pf-box pf-pad"><h2>Updates &amp; events</h2>${A && (A.image || A.title || A.message) ? `${A.image ? `<img class="pf-img" src="${esc(A.image)}" alt="Update">` : ''}<h3>${esc(A.title)}</h3><p>${esc(A.message)}</p>${A.buttonText && A.buttonLink ? `<a class="pill solid" target="_blank" rel="noopener" href="${esc(A.buttonLink)}">${esc(A.buttonText)}</a>` : ''}` : '<p>No updates right now.</p>'}</section>
     <section class="pf-box pf-pad" id="pf-help"><h2>Review &amp; help</h2><form id="pf-rev" class="pf-form"><label>Your review or problem<textarea class="f" name="message" rows="4" required></textarea></label><button class="pill solid">Send review</button><p id="pf-msg" role="status"></p></form></section>
     <section class="pf-box pf-pad pf-danger">${row('delete', CO.user ? 'Delete account' : 'Delete all data', 'Permanently erases everything. This cannot be undone.')}</section></div>${PF_FOOT}`;
@@ -3423,7 +3440,6 @@ document.addEventListener('keydown', e => {
       else if(go === 'help') $('#pf-help').scrollIntoView({ behavior:'smooth' });
       else if(go === 'backup') backup();
       else if(go === 'delete') deleteConfirm();
-      else if(go === 'theme'){ setTheme(light ? 'dark' : 'light'); profilePage() }
     };
     $('#pf-edit').onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)), n = cleanName(v.name); if(!n) return toast('Enter your name'); saveName(CO.user, n, v); render(); profilePage(); toast('Profile saved') };
     $('#pf-rev').onsubmit = async e => {
@@ -3458,10 +3474,11 @@ document.addEventListener('keydown', e => {
   const openProf = () => {
     if($('#pfmenu')) return closeProf();
     card.querySelectorAll('.pbody').forEach(x => x.remove());
-    const dark = R.dataset.theme !== 'light', m = document.createElement('div');
+    const m = document.createElement('div');
     m.id = 'pfmenu'; m.className = 'pbody'; m.setAttribute('role', 'menu');
     m.innerHTML = `<div class="pin">
       <button type="button" role="menuitem" data-pf="page">${mIcon('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')}Profile</button>
+      <button type="button" role="menuitem" data-pf="theme" aria-expanded="false">${mIcon(MOON)}<span>Theme</span><span class="thm-arrow" aria-hidden="true">›</span></button>
       ${window.signedIn ? `<button type="button" role="menuitem" class="danger" data-pf="out">${mIcon(OUT)}Sign out</button>` : ''}</div>`;
     card.prepend(m);          /* menu sits above the profile row, so the card grows upward */
     void m.offsetHeight;      /* make sure the start state is painted before expanding */
@@ -3471,8 +3488,10 @@ document.addEventListener('keydown', e => {
   document.addEventListener('click', e => {
     const m = $('#pfmenu'); if(!m) return;
     const b = e.target.closest('#pfmenu [data-pf]');
-    if(!b){ if(!e.target.closest('#pcard')) closeProf(); return }
-    const k = b.dataset.pf; closeProf();
+    if(!b){ if(!e.target.closest('#pcard, #thfly')) closeProf(); return }
+    const k = b.dataset.pf;
+    if(k === 'theme'){ toggleFly(b); return }
+    closeProf();
     if(k === 'page') profilePage();
     else if(k === 'out') signOutConfirm();
   });
@@ -4545,6 +4564,26 @@ addEventListener('DOMContentLoaded',()=>{ const g=document.getElementById('dlg')
 #recap .art{height:auto;flex:none;overflow:hidden}
 #recap .art img{width:100%;height:auto;object-fit:contain}
 #ann .ann-img,#ann:not(.imgonly) .ann-img{height:auto;max-height:none;object-fit:contain}
+</style>
+<style>
+/* theme picker: sidebar menu + profile page */
+.thm-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border:1px solid var(--line2);border-radius:999px}
+.thm-seg[hidden]{display:none}
+#pfmenu .thm-seg{margin:4px 0}
+.thm-seg button,#pfmenu .thm-seg button{display:block;width:100%;min-width:0;margin:0;padding:7px 4px;border:0;border-radius:999px;background:none;color:inherit;font-size:12px;text-align:center}
+.thm-seg button[aria-pressed=true],#pfmenu .thm-seg button[aria-pressed=true]{background:var(--card2);color:var(--tx);box-shadow:inset 0 0 0 1px var(--line2);font-weight:600}
+.pf-theme{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 0}
+.pf-theme .thm-seg{flex:0 1 260px;min-width:220px}
+</style>
+<style>
+/* theme flyout beside the sidebar */
+#pfmenu .thm-arrow{margin-left:auto;font-size:18px;line-height:1;opacity:.7}
+#pcard #pfmenu [data-pf=theme][aria-expanded=true]{background:rgba(255,255,255,.14);color:#fff}
+/* same look as the chapter options menu (.pmenu), so colours follow the theme */
+#thfly.pmenu{z-index:80;width:180px}
+#thfly.pmenu button{justify-content:space-between;min-height:32px}
+#thfly.pmenu button[aria-pressed=true]{font-weight:600}
+#thfly.pmenu button[aria-pressed=true]::after{content:"✓"}
 </style>
 </body>
 </html>
