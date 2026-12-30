@@ -19,6 +19,8 @@
 <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$']]},svg:{fontCache:'none'},startup:{typeset:false}};</script>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js" onload="MathJax.startup.promise.then(function(){window.tex&&window.tex()})"></script>
 <style>
+/* no blue flash on tap (mobile) */
+html,html *{-webkit-tap-highlight-color:transparent}
 :root{--side:#252421;--side2:#2e2d2a;--bg:#252421;--card:#252421;--card2:#3f3f3c;--line:#4d4c4a;--line2:#474644;--sh:none;--dk-off:0 0 #0000;--dk-offf:opacity(1);--dk-offt:none;--tx:#F3F3F3;--mut:#B3B3B3;--dim:#8a8a8a;--acc:#4f89ff;--key:#e8c27a;--ok:#7fcf9b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}   /* sizes are set directly (no page zoom) – browser zoom (Ctrl +) still works */
 *,*::before,*::after{box-sizing:inherit}
