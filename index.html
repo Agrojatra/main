@@ -2571,9 +2571,9 @@ function renderChapter(c, s, top){
    ${paged ? '' : blocksHTML(c)}`}
    <div class="pgbar"><div class="seg" role="group" aria-label="Chapter view">${[['cards','Card view'],['page','Page view']].map(x => `<button type="button" data-pg="${x[0]}" class="${chView === x[0] ? 'on' : ''}" aria-pressed="${chView === x[0]}">${x[1]}</button>`).join('')}</div></div>
    <div class="prog"><b><i style="width:${pct}%"></i></b><span>${ids.length ? `${dn} of ${ids.length} learned · ${pct}%` : 'No topics yet'}</span></div>
-   ` + (paged ? pageHTML(c, ks) : (ks.map(k => nodeHTML(k, 2)).join('') || `<div class="empty">${q ? 'No matching topics in this chapter.' : 'No topics yet. Add your first topic.'}</div>`));
+   ` + (paged ? pageHTML(c, ks) : (ks.map(k => nodeHTML(k, 2)).join('') || `<div class="empty">${q ? 'No matching topics in this chapter.' : 'No topics yet. Add your first topic or import them.'}</div>`));
   dock([
-    { i:'plus', t:'Add topic', a:'data-a="addTopic"', c:'pri' }, { i:'book', t:'Add class / lecture', a:'data-cl="add"' }, '|',
+    { i:'plus', t:'Add topic', a:'data-a="addTopic"', c:'pri' }, { i:'list', t:'Import topics', a:'data-im="chap"' }, { i:'book', t:'Add class / lecture', a:'data-cl="add"' }, '|',
     ...(paged ? [] : [{ i:'expand', t:'Expand all', a:'data-a="expandAll"' }, { i:'collapse', t:'Collapse all', a:'data-a="collapseAll"' }]),
     { i:'eye', t:revise ? 'Revision mode: on' : 'Revision mode', a:'data-a="revise"', p:revise }, '|',
     { i:'cards', t:'Review flashcards' + (todo(c.id) ? ' (' + todo(c.id) + ' due)' : ''), a:`data-rc="chap" data-id="${c.id}"`, b:todo(c.id) || '' },
@@ -3188,7 +3188,7 @@ function parseOutline(txt){
     if(m && last){ const k = m[1].toLowerCase(); last[k] = last[k] ? last[k] + '\n' + m[2] : m[2]; return }
     const n = { title:line.replace(/^(#+|[-*•]|\d+[.)])\s*/, ''), note:'', formula:'', key:'', kids:[] };
     if(line[0] === '#'){ roots.push(n); ch = n; stack = []; last = n; return }
-    if(!ch){ ch = { title:'Imported chapter', note:'', formula:'', key:'', kids:[] }; roots.push(ch) }
+    if(!ch){ ch = { auto:1, title:'Imported chapter', note:'', formula:'', key:'', kids:[] }; roots.push(ch) }
     while(stack.length && stack[stack.length - 1].ind >= ind) stack.pop();
     (stack.length ? stack[stack.length - 1].n : ch).kids.push(n); stack.push({ ind, n }); last = n;
   });
@@ -3211,7 +3211,73 @@ function importDlg(){
   };
   $('#dlg').showModal(); $('#imt').focus();
 }
-document.addEventListener('click', e => { if(e.target.closest('[data-im]')) importDlg() });
+/* ----- import topics into a chapter that already has some: only adds, never overwrites or deletes ----- */
+const CH_PROMPT = 'Transcribe all the text from these photos of my notebook pages exactly, in the original language, as topics of one chapter. Do not leave anything out or add anything. Do not write the chapter name and do not use #. Put each topic on its own line and indent sub-topics by two spaces. Write explanations after "note:", formulas or equations in LaTeX after "formula:", and points to remember after "key:". Give the answer in a code block so it is easy to copy.';
+const imKey = t => String(t || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').replace(/[\s:.।\-–—]+$/, '').trim();
+const imExtra = (old, add) => {   // which text fields gain something new
+  const p = {};
+  for(const f of ['note','formula','key']){ const a = (old[f] || '').trim(), b = (add[f] || '').trim(); if(b && !a.includes(b)) p[f] = a ? a + '\n' + b : b }
+  return p;
+};
+/* "# <this chapter>", a lone "#" heading, or lines with no "#" all mean: put what is inside straight into this chapter */
+function imUnwrap(roots, c){
+  const top = { note:'', formula:'', key:'', kids:[] };
+  for(const r of roots){
+    if(r.auto || imKey(r.title) === imKey(c.title) || (roots.length === 1 && r.kids.length && /^\s*#/m.test($('#imt').value))){ Object.assign(top, imExtra(top, r)); top.kids.push(...r.kids) }
+    else top.kids.push(r);
+  }
+  return top;
+}
+/* same title in the same place = same topic (topics inside class cards count too) */
+function imPlan(c, top){
+  const st = { add:0, merge:0 }, ops = [];
+  const pool = id => kids(id).flatMap(k => k.cls ? kids(k.id) : [k]);
+  const walk = (pid, list, have) => {
+    const seen = new Map(have.map(n => [imKey(n.title), { old:n, cur:{ ...n } }]));
+    const out = [];
+    for(const n of list){
+      const key = imKey(n.title), hit = seen.get(key);
+      if(hit){
+        const p = imExtra(hit.cur, n); Object.assign(hit.cur, p);
+        if(hit.old){ if(Object.keys(p).length){ ops.push({ id:hit.old.id, p }); st.merge++ } if(n.kids.length) walk(hit.old.id, n.kids, pool(hit.old.id)) }
+        else { Object.assign(hit.node, p); hit.node.kids.push(...n.kids) }
+      } else {
+        const node = { ...n, kids:[...n.kids] };
+        seen.set(key, { node, cur:{ ...n } }); out.push(node);
+      }
+    }
+    out.forEach(n => { ops.push({ pid, n }); st.add += cntOutline([n]) });
+  };
+  walk(c.id, top.kids, pool(c.id));
+  const p = imExtra(c, top); if(Object.keys(p).length){ ops.push({ id:c.id, p }); st.merge++ }
+  return { ops, ...st };
+}
+async function importChapDlg(id){
+  const c = get(id); if(!c) return;
+  if(DR && !await pgSaveAll()) return;   // keep what was typed in page edit mode
+  const f = $('#frm'); f.onclick = null;
+  f.innerHTML = `<h2>Import topics into “${esc(c.title)}”</h2><p class="lead">Your existing topics stay as they are. A topic with the same title is merged, and new ones are added at the end. Indentation makes sub-topics; <b>note:</b>, <b>formula:</b>, <b>key:</b> lines attach to the topic above.</p>
+   <textarea class="f m" id="imt" rows="12" placeholder="Newton’s laws\n  note: ...\n  formula: F = ma\n  First law\n  Second law"></textarea>
+   <div class="cnt" id="imc">Nothing to import yet</div>
+   <div class="row"><button type="button" class="pill" data-close>Cancel</button><button type="button" class="pill" id="imp">Copy AI prompt</button><button class="pill solid">Import</button></div>`;
+  const plan = () => imPlan(get(id), imUnwrap(parseOutline($('#imt').value), get(id)));
+  const sum = r => [r.add && r.add + ' new', r.merge && r.merge + ' updated'].filter(Boolean).join(', ');
+  $('#imt').oninput = () => { $('#imc').textContent = sum(plan()) || (($('#imt').value.trim()) ? 'Everything here is already in this chapter' : 'Nothing to import yet') };
+  $('#imp').onclick = async () => { try { await navigator.clipboard.writeText(CH_PROMPT); toast('Prompt copied') } catch(x){ toast('Could not copy') } };
+  f.onsubmit = async e => {
+    e.preventDefault(); if(!get(id)) return;
+    const r = plan(); if(!r.ops.length) return toast('Nothing new to import');
+    $('#dlg').close();
+    try {
+      for(const o of r.ops) if(o.id) await db.update(o.id, o.p); else await mkTree(o.pid, o.n);
+      toast('Imported: ' + sum(r));
+    } catch(x){ console.error(x); toast('Import stopped. Paste again to add the rest.') }
+    await refresh();
+    if(DR && DR.id === id){ pgStart(id); render() }
+  };
+  $('#dlg').showModal(); $('#imt').focus();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-im]'); if(!b) return; b.dataset.im === 'chap' ? importChapDlg(chap) : importDlg() });
 window.tex = tex;
 
 /* ===== Home search: one box for subjects, chapters, topics, classes, notes, formulas and pages ===== */
